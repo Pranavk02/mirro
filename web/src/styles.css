@@ -20,6 +20,7 @@ small, .hint { color: var(--soft); font-size: 13px } .warn { color: #a32a0c }
 .world, .over { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0 } .over { pointer-events: none }
 .obj { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.35; contain: layout style; color: var(--ink) }
 /* At overview scale a normal label is under five screen pixels tall. */
+.world .obj[hidden] { display: none }
 .world.overview .sticky { box-shadow: none }
 .overview :is(.sticky, .rect, .ellipse) .label { visibility: hidden }
 .obj .label { overflow: hidden; max-height: 100%; width: 100%; white-space: pre-wrap; overflow-wrap: anywhere } .obj i { color: #8b9ba0; font-style: normal }

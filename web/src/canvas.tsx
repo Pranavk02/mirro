@@ -99,8 +99,24 @@ export function Canvas({ s, view, tool, setTool, comments, openThread }: {
   // Pan and zoom write transforms directly. No object re-renders.
   useLayoutEffect(() => {
     let idle = 0
+    let previous: typeof view.v | undefined
+    const refreshVisible = () => {
+      const v = view.v
+      const layer = world.current!
+      const width = root.current!.clientWidth, height = root.current!.clientHeight
+      previous = v
+      const windowBox = { x: (-v.x - 500) / v.z, y: (-v.y - 500) / v.z, w: (width + 1000) / v.z, h: (height + 1000) / v.z }
+      for (const child of layer.children) {
+        if (!(child instanceof HTMLDivElement)) continue
+        const o = s.objs.get(child.dataset.id!)
+        if (!o) continue
+        const hidden = s.objs.size > 500 && o.type !== 'text' && o.type !== 'frame' && s.editing.v !== o.id && !overlaps(windowBox, o)
+        if (child.hidden !== hidden) child.hidden = hidden
+      }
+    }
     const apply = () => {
       const { x, y, z } = view.v, t = `translate(${x}px,${y}px) scale(${z})`
+      if (!previous || previous.z !== z || Math.abs(previous.x - x) > 350 || Math.abs(previous.y - y) > 350) refreshVisible()
       world.current!.classList.toggle('overview', z < 0.2)
       world.current!.style.transform = t; over.current!.style.transform = t
       over.current!.style.setProperty('--iz', String(1 / z))
@@ -114,8 +130,10 @@ export function Canvas({ s, view, tool, setTool, comments, openThread }: {
     }
     apply()
     const off = view.on(apply)
-    return () => { off(); clearTimeout(idle) }
-  }, [view])
+    const offMove = s.moved.on(() => { if (s.objs.size > 500) refreshVisible() })
+    window.addEventListener('resize', refreshVisible)
+    return () => { off(); offMove(); window.removeEventListener('resize', refreshVisible); clearTimeout(idle) }
+  }, [view, s, lists])
 
   const at = (cx: number, cy: number) => { const r = root.current!.getBoundingClientRect(), v = view.v; return { x: (cx - r.left - v.x) / v.z, y: (cy - r.top - v.y) / v.z } }
 

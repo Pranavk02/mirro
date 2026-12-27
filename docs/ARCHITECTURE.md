@@ -64,7 +64,7 @@ Session tokens are random and stored hashed. Passwords use scrypt.
 
 ## Known limits
 
-- Every object is a DOM element, with no culling. Panning only moves one layer, so 2,000 objects are smooth. Far larger boards would need to skip what is off screen.
+- Every object has a DOM element. Above 500 objects the canvas skips painting distant shapes and stickies, with 500 pixels of overscan. Below 20% zoom, shape and sticky labels are hidden until you zoom in or edit them.
 - An editor's browser can write unusual values into the document. Readers ignore anything malformed, but the server does not reject it.
 - Comments, history and AI need a connection. Only canvas edits work offline.
 - Voice input uses the browser's speech recognition, which Firefox lacks. Chrome sends the audio to Google to transcribe it.
