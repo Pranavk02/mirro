@@ -101,6 +101,7 @@ export function Canvas({ s, view, tool, setTool, comments, openThread }: {
     let idle = 0
     const apply = () => {
       const { x, y, z } = view.v, t = `translate(${x}px,${y}px) scale(${z})`
+      world.current!.classList.toggle('overview', z < 0.2)
       world.current!.style.transform = t; over.current!.style.transform = t
       over.current!.style.setProperty('--iz', String(1 / z))
       const step = 28 * z * (z < 0.35 ? 4 : z < 0.7 ? 2 : 1)
