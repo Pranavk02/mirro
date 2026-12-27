@@ -1,0 +1,33 @@
+name: ci
+on: { push: { branches: [main] }, pull_request: {} }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { suite: [node, browser] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts && npm run test:setup
+      - run: npm run typecheck && npm run build
+      - if: matrix.suite == 'node'
+        run: npm test
+      - if: matrix.suite == 'browser'
+        run: npx playwright install --with-deps chromium-headless-shell && npm run test:e2e
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: EVAL_HOOKS=1 AI_STUB=1 docker compose up -d --build
+      - name: Write through the API, restart both sync servers, read it back
+        run: |
+          for i in $(seq 60); do curl -fs localhost:3000/api/health && break; sleep 1; done
+          s=$(curl -fsX POST localhost:3000/api/eval/session); b=$(jq -r .board_id <<<"$s"); t=$(jq -r .editor_token <<<"$s")
+          for i in $(seq 30); do curl -fsX POST localhost:3000/api/boards/$b/objects -H "authorization: Bearer $t" -H 'content-type: application/json' -d '{"type":"sticky","x":0,"y":0,"w":10,"h":10,"text":"hi"}' && break; sleep 1; done
+          docker compose restart sync1 sync2
+          for i in $(seq 30); do n=$(curl -fs localhost:3000/api/boards/$b/objects -H "authorization: Bearer $t" | jq '.objects|length'); [ "$n" = 1 ] && exit 0; sleep 1; done; docker compose logs; exit 1
+      - name: The all-in-one container fits in 512 MB
+        run: |
+          docker compose stop web api sync1 sync2 worker
+          docker run -d --name one -m 512m --memory-swap 512m --network "$(basename $PWD)_default" -p 3001:3000 -e DATABASE_URL=postgres://mirro:mirro@postgres:5432/mirro -e REDIS_URL=redis://redis:6379 -e INTERNAL_SECRET=x mirro
+          for i in $(seq 60); do curl -fs localhost:3001/api/health && break; sleep 1; done; curl -fs localhost:3001/api/health; docker stats --no-stream one; ! docker logs one 2>&1 | grep exited

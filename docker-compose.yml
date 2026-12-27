@@ -1,0 +1,29 @@
+x-app: &app
+  build: .
+  image: mirro
+  restart: unless-stopped
+  environment: &env
+    DATABASE_URL: postgres://mirro:mirro@postgres:5432/mirro
+    REDIS_URL: redis://redis:6379
+    INTERNAL_SECRET: ${INTERNAL_SECRET:-local-only-secret}
+    API_URL: http://api:4000
+    SYNC_URLS: http://sync1:4100,http://sync2:4100
+    ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    AI_STUB: ${AI_STUB:-0}
+    EVAL_HOOKS: ${EVAL_HOOKS:-0}
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_started }
+services:
+  web: { <<: *app, command: node server/gateway.ts, ports: ["${PORT:-3000}:3000"], depends_on: [api, sync1, sync2] }
+  api: { <<: *app, command: node server/api.ts }
+  sync1: { <<: *app, command: node server/sync.ts }
+  sync2: { <<: *app, command: node server/sync.ts }
+  worker: { <<: *app, command: node server/worker.ts }
+  postgres:
+    image: postgres:18-alpine
+    environment: { POSTGRES_USER: mirro, POSTGRES_PASSWORD: mirro, POSTGRES_DB: mirro }
+    volumes: ["pg:/var/lib/postgresql"]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "mirro"], interval: 2s, retries: 20 }
+  redis: { image: "redis:8-alpine" }
+volumes: { pg: {} }
