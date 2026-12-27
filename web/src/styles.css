@@ -14,7 +14,8 @@ small, .hint { color: var(--soft); font-size: 13px } .warn { color: #a32a0c }
 
 /* Board */
 .board { position: fixed; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none }
-.canvas { position: absolute; inset: 0; overflow: hidden; touch-action: none; outline: none; contain: strict; background: var(--paper) radial-gradient(circle, #c3cfd3 1.1px, transparent 1.4px) }
+.canvas { position: absolute; inset: 0; overflow: hidden; touch-action: none; outline: none; contain: strict; background: var(--paper) }
+.canvas-grid { position: absolute; inset: -180px; pointer-events: none; will-change: transform; background: radial-gradient(circle, #c3cfd3 1.1px, transparent 1.4px) }
 .canvas.tool-hand, .canvas.grab { cursor: grab } .canvas:is(.tool-sticky, .tool-rect, .tool-ellipse, .tool-text, .tool-connector, .tool-frame) { cursor: crosshair }
 .world, .over { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0 } .over { pointer-events: none }
 .obj { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.35; contain: layout style; color: var(--ink) }

@@ -89,7 +89,7 @@ type Gesture =
 export function Canvas({ s, view, tool, setTool, comments, openThread }: {
   s: BoardStore; view: View; tool: Tool; setTool: (t: Tool) => void; comments: Comment[]; openThread: (objectId: string) => void
 }) {
-  const root = useRef<HTMLDivElement>(null), world = useRef<HTMLDivElement>(null), over = useRef<HTMLDivElement>(null)
+  const grid = useRef<HTMLDivElement>(null), root = useRef<HTMLDivElement>(null), world = useRef<HTMLDivElement>(null), over = useRef<HTMLDivElement>(null)
   const lists = useCell(s.lists), role = useCell(s.role)
   const [ghost, setGhost] = useState<(Box & { k: 'marquee' | ObjType }) | null>(null)
   const g = useRef<Gesture | null>(null), touches = useRef(new Map<number, { x: number; y: number }>()), pinch = useRef<{ d: number; x: number; y: number } | null>(null)
@@ -104,8 +104,9 @@ export function Canvas({ s, view, tool, setTool, comments, openThread }: {
       world.current!.style.transform = t; over.current!.style.transform = t
       over.current!.style.setProperty('--iz', String(1 / z))
       const step = 28 * z * (z < 0.35 ? 4 : z < 0.7 ? 2 : 1)
-      root.current!.style.backgroundSize = `${step}px ${step}px`
-      root.current!.style.backgroundPosition = `${x}px ${y}px`
+      grid.current!.style.backgroundSize = `${step}px ${step}px`
+      // Translate a cached tile layer instead of repainting the gradient on every pan.
+      grid.current!.style.transform = `translate3d(${(x + 180) % step}px,${(y + 180) % step}px,0)`
       // Keep the painted layer while moving, then let the browser redraw it sharp.
       world.current!.style.willChange = 'transform'
       clearTimeout(idle); idle = window.setTimeout(() => { if (world.current) world.current.style.willChange = '' }, 180)
@@ -260,6 +261,7 @@ export function Canvas({ s, view, tool, setTool, comments, openThread }: {
       const p = at(e.clientX, e.clientY), n = newId()
       s.step(); s.create([{ id: n, type: 'sticky', x: Math.round(p.x - 90), y: Math.round(p.y - 90) }]); s.selection.set(new Set([n])); setTimeout(() => s.editing.set(n))
     }}>
+    <div ref={grid} className="canvas-grid" aria-hidden="true" />
     <div ref={world} className="world">
       {lists.frames.map(id => <Shape key={id} s={s} id={id} />)}
       <svg className="wires">

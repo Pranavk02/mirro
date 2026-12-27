@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test'
+// Trace screenshots encode the viewport while we measure frame times.
+test.use({ trace: 'off' })
+
 test('2,000 objects: loads under 2 s and pans smoothly', async ({ browser, request }) => {
   const e = await (await request.post('/api/eval/session')).json(), types = ['sticky', 'rect', 'ellipse', 'sticky', 'text']
   const headers = { authorization: `Bearer ${e.editor_token}` }
